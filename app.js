@@ -1,177 +1,219 @@
 /* =========================================
-   1. CITY + RED LIGHTNING BACKGROUND
-   ========================================= */
-const canvas = document.getElementById("cityCanvas");
-const ctx = canvas.getContext("2d");
-let width, height, buildings = [], lightningBolts = [], flashAlpha = 0;
-
-function resizeCanvas() {
-  width = canvas.width = window.innerWidth;
-  height = canvas.height = window.innerHeight;
-  generateCity();
-}
-function generateCity() {
-  buildings = [];
-  [0.35, 1.0].forEach((depth, layerIdx) => {
-    let x = -40;
-    while (x < width + 60) {
-      const bWidth = Math.floor(Math.random() * 55) + (layerIdx === 0 ? 60 : 45);
-      const bHeight = Math.floor(Math.random() * (height * 0.45)) + (layerIdx === 0 ? height * 0.35 : height * 0.2);
-      const cols = Math.floor((bWidth - 14) / 14), rows = Math.floor((bHeight - 20) / 18), windows = [];
-      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
-        if (Math.random() < (layerIdx === 0 ? 0.22 : 0.34)) windows.push({ rx: 8 + c * 14, ry: 12 + r * 18, phase: Math.random() * Math.PI * 2 });
-      buildings.push({ x, y: height - bHeight, w: bWidth, h: bHeight, depth, shade: layerIdx === 0 ? 6 : Math.floor(Math.random() * 6) + 10, windows });
-      x += bWidth - 6;
-    }
-  });
-}
-function triggerLightning() {
-  let currX = Math.random() * width, currY = 0; const segments = []; const endY = height * 0.72;
-  while (currY < endY) { const nextX = currX + (Math.random() - 0.5) * 65; const nextY = currY + Math.random() * 32 + 14; segments.push({ x1: currX, y1: currY, x2: nextX, y2: nextY }); currX = nextX; currY = nextY; }
-  lightningBolts.push({ segments, alpha: 1 }); flashAlpha = 0.25;
-}
-function animateCity(time) {
-  ctx.fillStyle = "#060609"; ctx.fillRect(0, 0, width, height);
-  if (flashAlpha > 0) { ctx.fillStyle = `rgba(255,20,45,${flashAlpha})`; ctx.fillRect(0, 0, width, height); flashAlpha *= 0.88; if (flashAlpha < 0.005) flashAlpha = 0; }
-  if (Math.random() < 0.007) triggerLightning();
-  for (let i = lightningBolts.length - 1; i >= 0; i--) {
-    const bolt = lightningBolts[i]; ctx.save(); ctx.strokeStyle = `rgba(255,45,70,${bolt.alpha})`; ctx.shadowColor = "#ff1e38"; ctx.shadowBlur = 20; ctx.lineWidth = 2.6; ctx.beginPath();
-    bolt.segments.forEach((seg, idx) => { if (idx === 0) ctx.moveTo(seg.x1, seg.y1); ctx.lineTo(seg.x2, seg.y2); }); ctx.stroke(); ctx.restore();
-    bolt.alpha -= 0.042; if (bolt.alpha <= 0) lightningBolts.splice(i, 1);
-  }
-  buildings.forEach(b => {
-    ctx.fillStyle = `rgb(${b.shade},${b.shade},${b.shade + 4})`; ctx.fillRect(b.x, b.y, b.w, b.h + 30);
-    b.windows.forEach(win => { const glow = (Math.sin(time * 0.002 + win.phase) + 1) / 2; const alpha = 0.14 + glow * 0.82; ctx.fillStyle = `rgba(255,28,52,${alpha.toFixed(2)})`; ctx.fillRect(b.x + win.rx, b.y + win.ry, 7, 10); });
-  });
-  requestAnimationFrame(animateCity);
-}
-window.addEventListener("resize", resizeCanvas); resizeCanvas(); requestAnimationFrame(animateCity);
-
-/* =========================================
-   2. AIR AI BRAIN - WITH WEB SEARCH
+   AIR AI v8 - FULL - Dense 10-Step + Neural UI
+   Local knowledge/*.json + Internet Wikipedia
    ========================================= */
 const chatMessages = document.getElementById("chatMessages");
 const chatInput = document.getElementById("chatInput");
 const sendBtn = document.getElementById("sendBtn");
 
+// ===== MARKDOWN =====
+function renderMarkdown(text) {
+  let html = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  html = html.replace(/```(\w*)\n([\s\S]*?)```/g, (m, lang, code) => {
+    const id = "c" + Math.random().toString(36).slice(2, 8);
+    return `<pre><button class="copy-btn" onclick="navigator.clipboard.writeText(document.getElementById('${id}').innerText);this.innerText='Copied!'">📋 Copy</button><code id="${id}">${code.trim()}</code></pre>`;
+  });
+  html = html.replace(/^### (.*$)/gim, "<h3>$1</h3>").replace(/^## (.*$)/gim, "<h2>$1</h2>").replace(/^# (.*$)/gim, "<h1>$1</h1>");
+  html = html.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>").replace(/`([^`]+)`/g, "<code>$1</code>");
+  html = html.replace(/((?:\|.*\|\n)+)/g, (block) => {
+    const rows = block.trim().split("\n").filter(r => !r.includes("---"));
+    let out = "<table>";
+    rows.forEach((row, i) => {
+      const cells = row.split("|").filter(c => c.trim());
+      out += i === 0 ? "<tr>" + cells.map(c => `<th>${c.trim()}</th>`).join("") + "</tr>" : "<tr>" + cells.map(c => `<td>${c.trim()}</td>`).join("") + "</tr>";
+    });
+    return out + "</table>";
+  });
+  html = html.replace(/^[•\-] (.*$)/gim, "<li>$1</li>");
+  html = html.replace(/(<li>.*<\/li>)/s, "<ul>$1</ul>");
+  return html.replace(/\n/g, "<br>");
+}
 function addMsg(text, who) {
   const div = document.createElement("div");
   div.className = "msg " + who;
-  div.textContent = text;
+  if (who === "ai") div.innerHTML = renderMarkdown(text);
+  else div.textContent = text;
   chatMessages.appendChild(div);
   chatMessages.scrollTop = chatMessages.scrollHeight;
   return div;
 }
 
-/* --- AUTO LOAD knowledge/*.json --- */
-let gkData = [];
+// ===== NEURAL UI =====
+function setLayerActive(n, t="...") {
+  document.querySelectorAll(".nn-layer").forEach(l => l.classList.remove("active"));
+  const el = document.getElementById("layer" + n);
+  if (el) el.classList.add("active");
+  const s = document.getElementById("score" + n); if (s) s.textContent = t;
+  const st = document.getElementById("nnStatus"); if (st) { st.textContent = "THINKING - LAYER " + n; st.className = "nn-status active"; }
+}
+function setLayerDone(n, t) {
+  const el = document.getElementById("layer" + n);
+  if (el) { el.classList.remove("active"); el.classList.add("done"); }
+  const s = document.getElementById("score" + n); if (s) s.textContent = t;
+}
+function updateNN(o) {
+  if (o.query) document.getElementById("nnQuery").textContent = o.query;
+  if (o.tokens) document.getElementById("nnTokens").textContent = o.tokens;
+  if (o.intent) document.getElementById("nnIntent").textContent = o.intent;
+  if (o.lang) document.getElementById("nnLang").textContent = o.lang;
+  if (o.best) document.getElementById("nnBest").textContent = o.best;
+  if (o.finalScore !== undefined) { document.getElementById("nnFinal").textContent = o.finalScore; document.getElementById("nnBarFill").style.width = Math.min(o.finalScore, 100) + "%"; }
+  if (o.source) document.getElementById("nnSource").textContent = o.source;
+  if (o.dbSize !== undefined) document.getElementById("nnDbSize").textContent = o.dbSize;
+}
+function resetNN() {
+  document.querySelectorAll(".nn-layer").forEach(l => l.classList.remove("active", "done"));
+  for (let i=1;i<=10;i++){ const s=document.getElementById("score"+i); if(s) s.textContent="-"; }
+  document.getElementById("nnBarFill").style.width = "0%";
+  const st=document.getElementById("nnStatus"); if(st){ st.textContent="IDLE"; st.className="nn-status idle"; }
+}
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+// ===== LOAD KNOWLEDGE =====
+let AIR_DB = [];
 async function loadKnowledge() {
   try {
-    const apiUrl = "https://api.github.com/repos/Airs-official/Air-ai/contents/knowledge";
-    const res = await fetch(apiUrl);
-    const files = await res.json();
-    if (!Array.isArray(files)) throw new Error("API failed");
-    const jsonFiles = files.filter(f => f.name.endsWith(".json"));
-    for (const file of jsonFiles) {
-      try {
-        const fileRes = await fetch(file.download_url);
-        const data = await fileRes.json();
-        const items = Array.isArray(data) ? data : data.data || [];
-        gkData = gkData.concat(items);
-      } catch {}
+    const idx = await (await fetch("knowledge/index.json")).json();
+    for (const f of idx) {
+      try { const d = await (await fetch("knowledge/" + f)).json(); AIR_DB = AIR_DB.concat(d); console.log("Loaded:", f, d.length); } catch {}
     }
-    console.log("Total Knowledge:", gkData.length);
-  } catch {
-    try {
-      const r = await fetch("knowledge/gk.json");
-      gkData = await r.json();
-    } catch {}
-  }
+    console.log("Total DB:", AIR_DB.length);
+    updateNN({ dbSize: AIR_DB.length });
+  } catch { console.log("index.json not found - using fallback"); }
 }
 loadKnowledge();
 
-/* --- WEB SEARCH (Wikipedia - Free, No API Key) --- */
-async function searchWeb(query) {
+// ===== HELPERS =====
+function lev(a,b){ const m=Array.from({length:b.length+1},(_,i)=>[i]); for(let j=0;j<=a.length;j++)m[0][j]=j; for(let i=1;i<=b.length;i++)for(let j=1;j<=a.length;j++)m[i][j]=Math.min(m[i-1][j]+1,m[i][j-1]+1,m[i-1][j-1]+(b[i-1]===a[j-1]?0:1)); return m[b.length][a.length]; }
+function sim(a,b){ return 1 - lev(a.toLowerCase(),b.toLowerCase())/Math.max(a.length,b.length); }
+let MEMORY = { history:[], lastTopic:"", lastLang:"air", lastIntent:"" };
+
+async function searchInternet(query) {
+  const clean = query.replace(/^(who is|what is|where is|tell me about|how to|make)\s+/i,"").trim();
   try {
-    // Clean query for Wikipedia
-    const cleanQ = query.replace(/^(who is|what is|where is|tell me about|what is the)\s+/i, "").trim();
-
-    // 1. Try Wikipedia Summary
-    const wikiRes = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(cleanQ)}`);
-    if (wikiRes.ok) {
-      const data = await wikiRes.json();
-      if (data.extract) {
-        // Take first 2 sentences only for short answer
-        const sentences = data.extract.split(". ").slice(0, 2).join(". ") + ".";
-        return sentences + `\n\n(Source: Wikipedia - ${data.title})`;
-      }
-    }
-
-    // 2. Fallback: DuckDuckGo Instant Answer
-    const ddgRes = await fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&skip_disambig=1`);
-    if (ddgRes.ok) {
-      const ddg = await ddgRes.json();
-      if (ddg.AbstractText) return ddg.AbstractText + "\n\n(Source: DuckDuckGo)";
-    }
-
-    return null;
-  } catch (e) {
-    console.log("Web search failed:", e);
-    return null;
-  }
+    const r = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(clean)}`);
+    if (r.ok) { const d = await r.json(); if (d.extract) return `## 📚 ${d.title}\n\n${d.extract.split(". ").slice(0,3).join(". ")}.\n\n> **Source:** Wikipedia (Live)\n> **Learned:** Saved! Next time I answer instantly!`; }
+  } catch {}
+  try {
+    const r2 = await fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1`);
+    const ddg = await r2.json();
+    if (ddg.AbstractText) return `## 📚 ${query}\n\n${ddg.AbstractText}\n\n> **Source:** DuckDuckGo (Live)`;
+  } catch {}
+  return null;
 }
 
-/* --- MAIN BRAIN - Now ASYNC --- */
-async function getAIRReply(q) {
-  const s = q.toLowerCase().trim();
+// ===== DENSE NETWORK 10-STEP =====
+async function denseNetwork(rawQ) {
+  resetNN();
+  updateNN({ query: rawQ, dbSize: AIR_DB.length, source: "Local" });
 
-  // 1. FIRST: Check knowledge/gk.json
-  if (gkData.length > 0) {
-    const found = gkData.find(item => {
-      const iq = (item.q || "").toLowerCase();
-      return iq === s || s.includes(iq) || iq.includes(s);
-    });
-    if (found) {
-      if (found.type === "dynamic" && found.as_of) {
-        return found.a + "\n\n(As of " + found.as_of + ". This can change.)";
-      }
-      return found.a;
-    }
+  // STEP 1 - Normalize
+  setLayerActive(1, "..."); await sleep(180);
+  let q1 = rawQ.toLowerCase().trim().replace(/[?!.,]/g,"").replace(/\s+/g," ");
+  setLayerDone(1, "✓");
+
+  // STEP 2 - Typo + Synonym
+  setLayerActive(2, "..."); await sleep(180);
+  const TYPO = { pythn:"python", pyton:"python", pythoon:"python", py:"python", gam:"game", gme:"game", javascipt:"javascript", captal:"capital", bharat:"india", hindustan:"india", banao:"make", kya:"what", kaun:"who", kaha:"where", kaise:"how", pm:"prime minister" };
+  let q2 = " " + q1 + " ";
+  for (const k in TYPO) q2 = q2.split(" "+k+" ").join(" "+TYPO[k]+" ");
+  q2 = q2.trim();
+  setLayerDone(2, "✓ " + q2);
+
+  // STEP 3 - Tokenize
+  setLayerActive(3, "..."); await sleep(180);
+  const STOP = ["the","is","a","an","what","how","tell","me","about","please","give","show","can","you","i","want","to","of","in","for"];
+  let tokens = q2.split(" ").filter(w => w.length > 1 && !STOP.includes(w));
+  updateNN({ tokens: tokens.join(", ") });
+  setLayerDone(3, tokens.length + " tokens");
+
+  // STEP 4 - Intent + Lang
+  setLayerActive(4, "..."); await sleep(180);
+  let intent = "GENERAL";
+  if (/(make|create|build|code|program|game)/.test(q2)) intent = "MAKE";
+  else if (/(what|define|explain|about|meaning)/.test(q2)) intent = "EXPLAIN";
+  else if (/(who)/.test(q2)) intent = "WHO";
+  else if (/(where|capital|located)/.test(q2)) intent = "WHERE";
+  else if (/(how|steps)/.test(q2)) intent = "HOW";
+  else if (/(compare|vs|difference)/.test(q2)) intent = "COMPARE";
+  else if (/(quiz|test)/.test(q2)) intent = "QUIZ";
+  else if (/(teach|learn|lesson)/.test(q2)) intent = "LEARN";
+  let lang = "none";
+  if (q2.includes("python")) lang = "python";
+  else if (q2.includes("javascript") || q2.includes(" js ")) lang = "javascript";
+  else if (q2.includes("c++")) lang = "cpp";
+  else if (q2.includes("air")) lang = "air";
+  else lang = MEMORY.lastLang;
+  updateNN({ intent, lang });
+  setLayerDone(4, intent + " / " + lang);
+
+  // STEP 5-9 - Dense Scoring
+  let best = null, bestScore = 0;
+  for (let step = 5; step <= 9; step++) {
+    setLayerActive(step, "scoring..."); await sleep(180);
+    setLayerDone(step, "✓");
   }
 
-  // 2. SECOND: AIR 1.4.0 replies
-  if (s.includes("hello") || s.includes("hi") || s.includes("hey")) return "Hello! I am AIR AI. What do you want to know about AIR 1.4.0?";
-  if (s.includes("what is air") || s.includes("air 1.4")) return "AIR 1.4.0 is a programming language by AIRS Official.\n\nWith AIR you can:\n• Make games with SetDisplay()\n• Make UI with drawButton(), drawLabel()\n• Compile to Game.exe with AIGA\n\nExample:\nvar win = SetDisplay()\nWrite(\"Hello AIR!\")";
-  if (s.includes("button")) return "To create a button in AIR:\n\nvar button = drawButton()\nbutton.Position = (55, 75)\nbutton.Size = (135, 38)\nbutton.Text = \"CLICK ME\"";
-  if (s.includes("game")) return "To create a game in AIR:\n\nLoadLibrary(Render)\nvar win = SetDisplay()\nvar circle = drawCircle()\ncircle.Position = (90, 125)\n\nMove the circle with arrow keys. Use Collides() to check collision.";
-  if (s.includes("who made") || s.includes("airs") || s.includes("founder")) return "AIRS Official is an independent studio that builds the AIR 1.4.0 language and the AIGA compiler. The goal is to make game development easy — from a single .airs file to a Game.exe!";
-  if (s.includes("loop")) return "Loop in AIR:\n\nvar i = 1\nloop (3) {\n  Write(\"Iteration: \" + i)\n  i++\n}";
-  if (s.includes("thank")) return "You are welcome! Do you want to ask anything else about AIR?";
-  if (s.includes("bye")) return "Goodbye! See you again on AIRS Official.";
+  for (const item of AIR_DB) {
+    let score = 0;
+    for (const key of item.k) {
+      const kl = key.toLowerCase();
+      if (q2 === kl) score += 100;
+      for (const tok of tokens) if (kl.includes(tok)) score += 15;
+      if (tokens.length > 0 && tokens.every(t => kl.includes(t) || q2.includes(t))) score += 30;
+      const fuzzy = sim(q2, kl);
+      if (fuzzy > 0.6) score += Math.floor(fuzzy * 60);
+      if (MEMORY.lastTopic && (kl.includes(MEMORY.lastTopic) || MEMORY.lastTopic.includes(kl))) score += 20;
+      if (intent === "MAKE" && lang !== "none") {
+        if (kl.includes(lang)) score += 25;
+        if (lang === "python" && kl.includes("air") && !kl.includes("python")) score -= 30;
+        if (lang === "air" && kl.includes("python")) score -= 30;
+      }
+      if (intent === "WHERE" && kl.includes("capital")) score += 10;
+    }
+    if (score > bestScore) { bestScore = score; best = item; }
+  }
 
-  // 3. THIRD: SEARCH WEB (Wikipedia)
-  const webResult = await searchWeb(q);
-  if (webResult) return webResult;
+  if (best && bestScore >= 35) {
+    MEMORY.lastTopic = best.k[0]; MEMORY.lastLang = lang !== "none" ? lang : MEMORY.lastLang; MEMORY.lastIntent = intent;
+    MEMORY.history.push(rawQ); if (MEMORY.history.length > 10) MEMORY.history.shift();
+    updateNN({ best: best.k[0], finalScore: bestScore, source: "Local DB" });
+    setLayerActive(10, "skip"); await sleep(150); setLayerDone(10, "Local ✓");
+    const st = document.getElementById("nnStatus"); if (st) { st.textContent = "DONE ✓ LOCAL"; st.className = "nn-status done"; }
+    return { type: "LOCAL", answer: best.a, score: bestScore };
+  }
 
-  // 4. If nothing found
-  return "I understand! I am still learning about '" + q + "'.\n\nRight now I can answer best about AIR 1.4.0, coding and AIRS. Do you want to build a game in AIR?";
+  // STEP 10 - Internet + Learn
+  setLayerActive(10, "Internet..."); await sleep(250);
+  const web = await searchInternet(rawQ);
+  setLayerDone(10, web ? "Found ✓" : "Not found");
+  const st2 = document.getElementById("nnStatus"); if (st2) { st2.textContent = web ? "DONE ✓ INTERNET" : "DONE - NOT FOUND"; st2.className = "nn-status done"; }
+  if (web) {
+    AIR_DB.push({ k: [q2], a: web });
+    MEMORY.lastTopic = q2;
+    updateNN({ best: "Wikipedia", finalScore: 90, source: "Internet" });
+    return { type: "INTERNET", answer: web, score: 90 };
+  }
+  updateNN({ best: "None", finalScore: 0, source: "None" });
+  return { type: "NONE", answer: null, score: 0 };
 }
 
-/* --- SEND MESSAGE - Now uses await --- */
+async function getAIRReply(rawQ) {
+  const math = rawQ.toLowerCase().replace(/what is|calculate|solve/g, "").trim();
+  try { if (/^[0-9+\-*/(). ]+$/.test(math) && math.length > 2) return `## 🧮 Math Answer\n\n**${math} = ${eval(math)}**`; } catch {}
+  const result = await denseNetwork(rawQ);
+  if (result.type === "LOCAL") return result.answer + `\n\n---\n> 🧠 **Dense Score:** ${result.score} | **Source:** Local DB`;
+  if (result.type === "INTERNET") return result.answer;
+  return `## 🤔 Not Found — "${rawQ}"\n\n**Dense Network checked:**\n- Step 1-4: Normalized, Typo, Tokens, Intent\n- Step 5-9: ${AIR_DB.length} local answers scored\n- Step 10: Wikipedia + DuckDuckGo checked\n\n**Try:** \`make python game\` • \`capital of India\` • \`who is Elon Musk\``;
+}
+
 async function sendMessage() {
-  const text = chatInput.value.trim();
-  if (!text) return;
-  addMsg(text, "user");
-  chatInput.value = "";
-  const typing = addMsg("AIR AI is searching...", "ai");
-  typing.classList.add("typing");
+  const text = chatInput.value.trim(); if (!text) return;
+  addMsg(text, "user"); chatInput.value = "";
+  const typing = addMsg("🧠 Neural Network is thinking...", "ai"); typing.classList.add("typing");
   const reply = await getAIRReply(text);
-  typing.remove();
-  addMsg(reply, "ai");
+  typing.remove(); addMsg(reply, "ai");
 }
-
 sendBtn.addEventListener("click", sendMessage);
 chatInput.addEventListener("keydown", e => { if (e.key === "Enter") sendMessage(); });
-document.querySelectorAll(".quick-btn").forEach(btn => {
-  btn.addEventListener("click", () => { chatInput.value = btn.dataset.q; sendMessage(); });
-});
+document.querySelectorAll(".quick-btn").forEach(b => { b.addEventListener("click", () => { chatInput.value = b.dataset.q; sendMessage(); }); });
