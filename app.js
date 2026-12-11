@@ -48,7 +48,7 @@ function animateCity(time) {
 window.addEventListener("resize", resizeCanvas); resizeCanvas(); requestAnimationFrame(animateCity);
 
 /* =========================================
-   2. AIR AI BRAIN
+   2. AIR AI BRAIN - WITH WEB SEARCH
    ========================================= */
 const chatMessages = document.getElementById("chatMessages");
 const chatInput = document.getElementById("chatInput");
@@ -63,64 +63,83 @@ function addMsg(text, who) {
   return div;
 }
 
-/* -----------------------------------------
-   AUTO LOAD ALL JSON FILES FROM knowledge/
-   No hardcoded list. Add any new .json file
-   in knowledge/ folder and it loads automatically.
-   ----------------------------------------- */
+/* --- AUTO LOAD knowledge/*.json --- */
 let gkData = [];
-let knowledgeLoaded = false;
-
 async function loadKnowledge() {
   try {
     const apiUrl = "https://api.github.com/repos/Airs-official/Air-ai/contents/knowledge";
     const res = await fetch(apiUrl);
     const files = await res.json();
-
     if (!Array.isArray(files)) throw new Error("API failed");
-
     const jsonFiles = files.filter(f => f.name.endsWith(".json"));
-    console.log("Found knowledge files:", jsonFiles.map(f => f.name));
-
     for (const file of jsonFiles) {
       try {
         const fileRes = await fetch(file.download_url);
         const data = await fileRes.json();
         const items = Array.isArray(data) ? data : data.data || [];
         gkData = gkData.concat(items);
-        console.log("Loaded:", file.name, "->", items.length, "Q&A");
-      } catch (e) {
-        console.log("Failed to load:", file.name);
-      }
+      } catch {}
     }
-    knowledgeLoaded = true;
-    console.log("Total Knowledge Loaded:", gkData.length);
-  } catch (err) {
-    console.log("API load failed, trying fallback gk.json:", err);
+    console.log("Total Knowledge:", gkData.length);
+  } catch {
     try {
       const r = await fetch("knowledge/gk.json");
-      const data = await r.json();
-      gkData = Array.isArray(data) ? data : data.data || [];
-      knowledgeLoaded = true;
+      gkData = await r.json();
     } catch {}
   }
 }
-
 loadKnowledge();
 
-function getAIRReply(q) {
+/* --- WEB SEARCH (Wikipedia - Free, No API Key) --- */
+async function searchWeb(query) {
+  try {
+    // Clean query for Wikipedia
+    const cleanQ = query.replace(/^(who is|what is|where is|tell me about|what is the)\s+/i, "").trim();
+
+    // 1. Try Wikipedia Summary
+    const wikiRes = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(cleanQ)}`);
+    if (wikiRes.ok) {
+      const data = await wikiRes.json();
+      if (data.extract) {
+        // Take first 2 sentences only for short answer
+        const sentences = data.extract.split(". ").slice(0, 2).join(". ") + ".";
+        return sentences + `\n\n(Source: Wikipedia - ${data.title})`;
+      }
+    }
+
+    // 2. Fallback: DuckDuckGo Instant Answer
+    const ddgRes = await fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&skip_disambig=1`);
+    if (ddgRes.ok) {
+      const ddg = await ddgRes.json();
+      if (ddg.AbstractText) return ddg.AbstractText + "\n\n(Source: DuckDuckGo)";
+    }
+
+    return null;
+  } catch (e) {
+    console.log("Web search failed:", e);
+    return null;
+  }
+}
+
+/* --- MAIN BRAIN - Now ASYNC --- */
+async function getAIRReply(q) {
   const s = q.toLowerCase().trim();
 
-  // 1. FIRST: Search in Knowledge Base (gk.json + any new file)
+  // 1. FIRST: Check knowledge/gk.json
   if (gkData.length > 0) {
     const found = gkData.find(item => {
       const iq = (item.q || "").toLowerCase();
       return iq === s || s.includes(iq) || iq.includes(s);
     });
-    if (found) return found.a;
+    if (found) {
+      if (found.type === "dynamic" && found.as_of) {
+        return found.a + "\n\n(As of " + found.as_of + ". This can change.)";
+      }
+      return found.a;
+    }
   }
 
-  // 2. THEN: AIR 1.4.0 replies
+  // 2. SECOND: AIR 1.4.0 replies
   if (s.includes("hello") || s.includes("hi") || s.includes("hey")) return "Hello! I am AIR AI. What do you want to know about AIR 1.4.0?";
   if (s.includes("what is air") || s.includes("air 1.4")) return "AIR 1.4.0 is a programming language by AIRS Official.\n\nWith AIR you can:\n• Make games with SetDisplay()\n• Make UI with drawButton(), drawLabel()\n• Compile to Game.exe with AIGA\n\nExample:\nvar win = SetDisplay()\nWrite(\"Hello AIR!\")";
   if (s.includes("button")) return "To create a button in AIR:\n\nvar button = drawButton()\nbutton.Position = (55, 75)\nbutton.Size = (135, 38)\nbutton.Text = \"CLICK ME\"";
@@ -129,17 +148,26 @@ function getAIRReply(q) {
   if (s.includes("loop")) return "Loop in AIR:\n\nvar i = 1\nloop (3) {\n  Write(\"Iteration: \" + i)\n  i++\n}";
   if (s.includes("thank")) return "You are welcome! Do you want to ask anything else about AIR?";
   if (s.includes("bye")) return "Goodbye! See you again on AIRS Official.";
+
+  // 3. THIRD: SEARCH WEB (Wikipedia)
+  const webResult = await searchWeb(q);
+  if (webResult) return webResult;
+
+  // 4. If nothing found
   return "I understand! I am still learning about '" + q + "'.\n\nRight now I can answer best about AIR 1.4.0, coding and AIRS. Do you want to build a game in AIR?";
 }
 
-function sendMessage() {
+/* --- SEND MESSAGE - Now uses await --- */
+async function sendMessage() {
   const text = chatInput.value.trim();
   if (!text) return;
   addMsg(text, "user");
   chatInput.value = "";
-  const typing = addMsg("AIR AI is typing...", "ai");
+  const typing = addMsg("AIR AI is searching...", "ai");
   typing.classList.add("typing");
-  setTimeout(() => { typing.remove(); addMsg(getAIRReply(text), "ai"); }, 600);
+  const reply = await getAIRReply(text);
+  typing.remove();
+  addMsg(reply, "ai");
 }
 
 sendBtn.addEventListener("click", sendMessage);
