@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AIR AI | AIRS Official</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="cityCanvas"></canvas>
+
+  <header class="topbar">
+    <div class="brand">AIRS <span>OFFICIAL</span></div>
+    <div class="topbar-links">
+      <a href="https://airs-official.github.io/Airs/" class="btn btn-outline">← Back to AIRS</a>
+      <a href="https://github.com/Airs-official/Airs" target="_blank" class="btn btn-outline">GitHub ↗</a>
+    </div>
+  </header>
+
+  <main class="hero-container">
+    <div class="glass-card hero-card">
+      <div class="badge">● AIR AI // POWERED BY AIRS OFFICIAL</div>
+      <h1>Ask <span class="red-glow">AIR AI</span></h1>
+      <p class="company-desc">Your AI assistant for <b>AIR 1.4.0</b>, coding, games & ideas.</p>
+
+      <div class="quick-row">
+        <button class="quick-btn" data-q="What is AIR 1.4.0?">What is AIR 1.4.0?</button>
+        <button class="quick-btn" data-q="Give me AIR code for a game">AIR Game Code</button>
+        <button class="quick-btn" data-q="How to make a button in AIR?">Button in AIR</button>
+        <button class="quick-btn" data-q="Who made AIRS?">Who made AIRS?</button>
+      </div>
+
+      <div class="chat-box">
+        <div id="chatMessages">
+          <div class="msg ai">👋 Hello! I'm <b>AIR AI</b>. Ask me anything about AIR 1.4.0, coding, or AIRS Official.</div>
+        </div>
+        <div class="chat-input-row">
+          <input id="chatInput" type="text" placeholder="Ask AIR AI anything..." autocomplete="off" />
+          <button class="btn btn-primary" id="sendBtn">Send ➤</button>
+        </div>
+      </div>
+
+      <p class="footer-note">AIR AI v1.0 • Built by AIRS Official • Free for everyone</p>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
