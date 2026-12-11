@@ -1,0 +1,40 @@
+:root {
+  --bg-dark: #07070a;
+  --red-main: #ff1e38;
+  --red-glow: rgba(255, 30, 56, 0.45);
+  --card-bg: rgba(14, 14, 20, 0.78);
+  --border-color: rgba(255, 30, 56, 0.3);
+  --text-main: #f4f4f6;
+  --text-muted: #a1a1b5;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+body { background: var(--bg-dark); color: var(--text-main); min-height: 100vh; overflow-x: hidden; }
+#cityCanvas { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
+.topbar { position: fixed; top: 0; left: 0; width: 100%; padding: 18px 28px; display: flex; justify-content: space-between; align-items: center; z-index: 20; }
+.brand { font-weight: 800; letter-spacing: 1.5px; color: var(--red-main); }
+.brand span { color: #fff; }
+.topbar-links { display: flex; gap: 10px; }
+.btn { padding: 9px 18px; border-radius: 8px; font-weight: 600; cursor: pointer; text-decoration: none; border: 1px solid transparent; display: inline-block; font-size: .92rem; }
+.btn-outline { background: rgba(15,15,22,.75); color: var(--text-main); border-color: var(--border-color); }
+.btn-primary { background: var(--red-main); color: #fff; box-shadow: 0 0 15px var(--red-glow); border: none; }
+.hero-container { position: relative; z-index: 10; min-height: 100vh; display: flex; justify-content: center; padding: 100px 20px 40px; }
+.glass-card { background: var(--card-bg); border: 1px solid var(--border-color); backdrop-filter: blur(12px); border-radius: 16px; box-shadow: 0 20px 50px rgba(0,0,0,.75); }
+.hero-card { max-width: 900px; width: 100%; padding: 28px; }
+.badge { display: inline-block; font-size: .78rem; font-weight: 700; letter-spacing: 1.2px; color: var(--red-main); background: rgba(255,30,56,.12); border: 1px solid rgba(255,30,56,.35); padding: 6px 12px; border-radius: 999px; margin-bottom: 14px; }
+h1 { font-size: 2.4rem; line-height: 1.2; margin-bottom: 10px; }
+.red-glow { color: var(--red-main); text-shadow: 0 0 20px var(--red-glow); }
+.company-desc { color: #d4d4df; line-height: 1.6; margin-bottom: 20px; }
+.chat-box { background: rgba(8,8,12,.85); border: 1px solid rgba(255,30,56,.35); border-radius: 12px; padding: 16px; }
+#chatMessages { height: 380px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; padding-right: 4px; }
+.msg { max-width: 82%; padding: 11px 14px; border-radius: 12px; line-height: 1.5; font-size: .95rem; white-space: pre-wrap; }
+.msg.user { align-self: flex-end; background: var(--red-main); color: #fff; border-bottom-right-radius: 4px; }
+.msg.ai { align-self: flex-start; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08); border-bottom-left-radius: 4px; }
+.chat-input-row { display: flex; gap: 10px; }
+#chatInput { flex: 1; padding: 12px 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,.15); background: rgba(0,0,0,.5); color: #fff; font-size: .95rem; outline: none; }
+#chatInput:focus { border-color: var(--red-main); }
+.quick-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.quick-btn { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); color: #ddd; padding: 6px 12px; border-radius: 999px; cursor: pointer; font-size: .82rem; }
+.quick-btn:hover { border-color: var(--red-main); color: #fff; }
+.typing { font-style: italic; color: var(--text-muted); }
+.footer-note { text-align: center; color: var(--text-muted); font-size: .82rem; margin-top: 14px; }
+@media (max-width: 600px) { h1 { font-size: 1.85rem; } .hero-card { padding: 20px; } .topbar-links { display: none; } }
