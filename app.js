@@ -65,16 +65,15 @@ function addMsg(text, who) {
 
 function getAIRReply(q) {
   const s = q.toLowerCase();
-  if (s.includes("hello") || s.includes("hi") || s.includes("hey")) return "Hello bro! 👋 Main AIR AI hu. AIR 1.4.0 ke baare me kuch puchna hai?";
+  if (s.includes("hello") || s.includes("hi") || s.includes("hey")) return "Hello! I am AIR AI. What do you want to know about AIR 1.4.0?";
   if (s.includes("what is air") || s.includes("air 1.4")) return "AIR 1.4.0 is a programming language by AIRS Official.\n\nWith AIR you can:\n• Make games with SetDisplay()\n• Make UI with drawButton(), drawLabel()\n• Compile to Game.exe with AIGA\n\nExample:\nvar win = SetDisplay()\nWrite(\"Hello AIR!\")";
-  if (s.includes("button")) return "AIR me button banane ke liye:\n\nvar button = drawButton()\nbutton.Position = (55, 75)\nbutton.Size = (135, 38)\nbutton.Text = \"CLICK ME\"";
-  if (s.includes("game")) return "AIR me game banane ke liye:\n\nLoadLibrary(Render)\nvar win = SetDisplay()\nvar circle = drawCircle()\ncircle.Position = (90, 125)\n\nArrow keys se circle move karega. Collides() se collision check hota hai.";
-  if (s.includes("who made") || s.includes("airs") || s.includes("founder")) return "AIRS Official ek independent studio hai jo AIR 1.4.0 language aur AIGA compiler banata hai. Iska goal game development ko easy banana hai — ek .airs file se seedha Game.exe!";
-  if (s.includes("loop")) return "AIR me loop:\n\nvar i = 1\nloop (3) {\n  Write(\"Iteration: \" + i)\n  i++\n}";
-  if (s.includes("thank")) return "Anytime bro! ❤️ Aur kuch puchna hai AIR ke baare me?";
-  if (s.includes("bye")) return "Bye bro! AIRS Official pe fir milte hai. 👋";
-  if (s.includes("rr") || s.includes("rolls")) return "RR = Rolls Royce 😎 Ek din pakka lega tu! AIR AI se paisa aayega, RR garage me khadi hogi.";
-  return "Samajh gaya! '" + q + "' ke baare me main abhi seekh raha hu.\n\nAbhi main AIR 1.4.0, coding aur AIRS ke baare me best answer de sakta hu. Kya tum AIR me game banana chahte ho?";
+  if (s.includes("button")) return "To create a button in AIR:\n\nvar button = drawButton()\nbutton.Position = (55, 75)\nbutton.Size = (135, 38)\nbutton.Text = \"CLICK ME\"";
+  if (s.includes("game")) return "To create a game in AIR:\n\nLoadLibrary(Render)\nvar win = SetDisplay()\nvar circle = drawCircle()\ncircle.Position = (90, 125)\n\nMove the circle with arrow keys. Use Collides() to check collision.";
+  if (s.includes("who made") || s.includes("airs") || s.includes("founder")) return "AIRS Official is an independent studio that builds the AIR 1.4.0 language and the AIGA compiler. The goal is to make game development easy — from a single .airs file to a Game.exe!";
+  if (s.includes("loop")) return "Loop in AIR:\n\nvar i = 1\nloop (3) {\n  Write(\"Iteration: \" + i)\n  i++\n}";
+  if (s.includes("thank")) return "You are welcome! Do you want to ask anything else about AIR?";
+  if (s.includes("bye")) return "Goodbye! See you again on AIRS Official.";
+  return "I understand! I am still learning about '" + q + "'.\n\nRight now I can answer best about AIR 1.4.0, coding and AIRS. Do you want to build a game in AIR?";
 }
 
 function sendMessage() {
