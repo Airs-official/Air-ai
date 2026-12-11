@@ -63,8 +63,64 @@ function addMsg(text, who) {
   return div;
 }
 
+/* -----------------------------------------
+   AUTO LOAD ALL JSON FILES FROM knowledge/
+   No hardcoded list. Add any new .json file
+   in knowledge/ folder and it loads automatically.
+   ----------------------------------------- */
+let gkData = [];
+let knowledgeLoaded = false;
+
+async function loadKnowledge() {
+  try {
+    const apiUrl = "https://api.github.com/repos/Airs-official/Air-ai/contents/knowledge";
+    const res = await fetch(apiUrl);
+    const files = await res.json();
+
+    if (!Array.isArray(files)) throw new Error("API failed");
+
+    const jsonFiles = files.filter(f => f.name.endsWith(".json"));
+    console.log("Found knowledge files:", jsonFiles.map(f => f.name));
+
+    for (const file of jsonFiles) {
+      try {
+        const fileRes = await fetch(file.download_url);
+        const data = await fileRes.json();
+        const items = Array.isArray(data) ? data : data.data || [];
+        gkData = gkData.concat(items);
+        console.log("Loaded:", file.name, "->", items.length, "Q&A");
+      } catch (e) {
+        console.log("Failed to load:", file.name);
+      }
+    }
+    knowledgeLoaded = true;
+    console.log("Total Knowledge Loaded:", gkData.length);
+  } catch (err) {
+    console.log("API load failed, trying fallback gk.json:", err);
+    try {
+      const r = await fetch("knowledge/gk.json");
+      const data = await r.json();
+      gkData = Array.isArray(data) ? data : data.data || [];
+      knowledgeLoaded = true;
+    } catch {}
+  }
+}
+
+loadKnowledge();
+
 function getAIRReply(q) {
-  const s = q.toLowerCase();
+  const s = q.toLowerCase().trim();
+
+  // 1. FIRST: Search in Knowledge Base (gk.json + any new file)
+  if (gkData.length > 0) {
+    const found = gkData.find(item => {
+      const iq = (item.q || "").toLowerCase();
+      return iq === s || s.includes(iq) || iq.includes(s);
+    });
+    if (found) return found.a;
+  }
+
+  // 2. THEN: AIR 1.4.0 replies
   if (s.includes("hello") || s.includes("hi") || s.includes("hey")) return "Hello! I am AIR AI. What do you want to know about AIR 1.4.0?";
   if (s.includes("what is air") || s.includes("air 1.4")) return "AIR 1.4.0 is a programming language by AIRS Official.\n\nWith AIR you can:\n• Make games with SetDisplay()\n• Make UI with drawButton(), drawLabel()\n• Compile to Game.exe with AIGA\n\nExample:\nvar win = SetDisplay()\nWrite(\"Hello AIR!\")";
   if (s.includes("button")) return "To create a button in AIR:\n\nvar button = drawButton()\nbutton.Position = (55, 75)\nbutton.Size = (135, 38)\nbutton.Text = \"CLICK ME\"";
