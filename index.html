@@ -1,49 +1,78 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AIR AI | AIRS Official</title>
-  <link rel="stylesheet" href="style.css" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AIR AI - by AIRS Official</title>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <canvas id="cityCanvas"></canvas>
 
-  <header class="topbar">
-    <div class="brand">AIRS <span>OFFICIAL</span></div>
-    <div class="topbar-links">
-      <a href="https://airs-official.github.io/Airs/" class="btn btn-outline">← Back to AIRS</a>
-      <a href="https://github.com/Airs-official/Airs" target="_blank" class="btn btn-outline">GitHub ↗</a>
-    </div>
+<div class="container">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="logo">🤖 AIR AI <span>v8</span></div>
+    <div class="subtitle">By AIRS Official • AIR 1.4.0 • Local + Internet</div>
   </header>
 
-  <main class="hero-container">
-    <div class="glass-card hero-card">
-      <div class="badge">● AIR AI // POWERED BY AIRS OFFICIAL</div>
-      <h1>Ask <span class="red-glow">AIR AI</span></h1>
-      <p class="company-desc">Your AI assistant for <b>AIR 1.4.0</b>, coding, games & ideas.</p>
-
-      <div class="quick-row">
-        <button class="quick-btn" data-q="What is AIR 1.4.0?">What is AIR 1.4.0?</button>
-        <button class="quick-btn" data-q="Give me AIR code for a game">AIR Game Code</button>
-        <button class="quick-btn" data-q="How to make a button in AIR?">Button in AIR</button>
-        <button class="quick-btn" data-q="Who made AIRS?">Who made AIRS?</button>
-      </div>
-
-      <div class="chat-box">
-        <div id="chatMessages">
-          <div class="msg ai">👋 Hello! I'm <b>AIR AI</b>. Ask me anything about AIR 1.4.0, coding, or AIRS Official.</div>
-        </div>
-        <div class="chat-input-row">
-          <input id="chatInput" type="text" placeholder="Ask AIR AI anything..." autocomplete="off" />
-          <button class="btn btn-primary" id="sendBtn">Send ➤</button>
-        </div>
-      </div>
-
-      <p class="footer-note">AIR AI v1.0 • Built by AIRS Official • Free for everyone</p>
+  <!-- NEURAL NETWORK UI -->
+  <div class="neural-panel">
+    <div class="neural-header">
+      <span>🧠 AIR NEURAL NETWORK - LIVE</span>
+      <span id="nnStatus" class="nn-status idle">IDLE</span>
     </div>
-  </main>
 
-  <script src="app.js"></script>
+    <div class="nn-layers" id="nnLayers">
+      <div class="nn-layer" id="layer1"><span class="layer-num">1</span><span class="layer-name">Normalize</span><div class="nodes"><i></i><i></i><i></i></div><span class="layer-score" id="score1">-</span></div>
+      <div class="nn-layer" id="layer2"><span class="layer-num">2</span><span class="layer-name">Typo + Synonym</span><div class="nodes"><i></i><i></i><i></i></div><span class="layer-score" id="score2">-</span></div>
+      <div class="nn-layer" id="layer3"><span class="layer-num">3</span><span class="layer-name">Tokenize</span><div class="nodes"><i></i><i></i><i></i><i></i></div><span class="layer-score" id="score3">-</span></div>
+      <div class="nn-layer" id="layer4"><span class="layer-num">4</span><span class="layer-name">Intent + Lang</span><div class="nodes"><i></i><i></i></div><span class="layer-score" id="score4">-</span></div>
+      <div class="nn-layer" id="layer5"><span class="layer-num">5</span><span class="layer-name">Exact Match</span><div class="nodes"><i></i><i></i><i></i></div><span class="layer-score" id="score5">-</span></div>
+      <div class="nn-layer" id="layer6"><span class="layer-num">6</span><span class="layer-name">Keyword Dense</span><div class="nodes"><i></i><i></i><i></i><i></i><i></i></div><span class="layer-score" id="score6">-</span></div>
+      <div class="nn-layer" id="layer7"><span class="layer-num">7</span><span class="layer-name">Fuzzy</span><div class="nodes"><i></i><i></i><i></i></div><span class="layer-score" id="score7">-</span></div>
+      <div class="nn-layer" id="layer8"><span class="layer-num">8</span><span class="layer-name">Memory</span><div class="nodes"><i></i><i></i></div><span class="layer-score" id="score8">-</span></div>
+      <div class="nn-layer" id="layer9"><span class="layer-num">9</span><span class="layer-name">Priority</span><div class="nodes"><i></i><i></i><i></i></div><span class="layer-score" id="score9">-</span></div>
+      <div class="nn-layer" id="layer10"><span class="layer-num">10</span><span class="layer-name">Internet + Learn</span><div class="nodes"><i></i><i></i></div><span class="layer-score" id="score10">-</span></div>
+    </div>
+
+    <div class="nn-info">
+      <div><b>Query:</b> <span id="nnQuery">-</span></div>
+      <div><b>Tokens:</b> <span id="nnTokens">-</span></div>
+      <div><b>Intent:</b> <span id="nnIntent">-</span> | <b>Lang:</b> <span id="nnLang">-</span></div>
+      <div><b>Best Match:</b> <span id="nnBest">-</span></div>
+      <div><b>Final Score:</b> <span id="nnFinal">-</span></div>
+      <div class="nn-bar"><div id="nnBarFill" class="nn-bar-fill"></div></div>
+      <div><b>DB Size:</b> <span id="nnDbSize">0</span> answers | <b>Source:</b> <span id="nnSource">Local</span></div>
+    </div>
+
+    <button class="nn-toggle" onclick="document.getElementById('nnLayers').classList.toggle('hidden'); document.querySelector('.nn-info').classList.toggle('hidden'); this.innerText = this.innerText==='Hide Network' ? 'Show Network' : 'Hide Network';">Hide Network</button>
+  </div>
+
+  <!-- QUICK BUTTONS -->
+  <div class="quick-row">
+    <button class="quick-btn" data-q="make python game">🐍 Python Game</button>
+    <button class="quick-btn" data-q="make AIR game">🎮 AIR Game</button>
+    <button class="quick-btn" data-q="capital of India">🌍 Capital</button>
+    <button class="quick-btn" data-q="who is Elon Musk">👤 Elon Musk</button>
+    <button class="quick-btn" data-q="compare python vs javascript">📊 Compare</button>
+    <button class="quick-btn" data-q="teach me python">📚 Learn Python</button>
+  </div>
+
+  <!-- CHAT -->
+  <div id="chatMessages" class="chat-box">
+    <div class="msg ai">👋 Hello! I am <b>AIR AI v8</b>. Ask me anything about AIR 1.4.0, Python, GK, or Web.</div>
+  </div>
+
+  <!-- INPUT -->
+  <div class="chat-input-area">
+    <input id="chatInput" type="text" placeholder="Ask AIR AI anything..." autocomplete="off" />
+    <button id="sendBtn">Send ➤</button>
+  </div>
+  <div class="footer">Made by AIRS Official • AIR 1.4.0 • AIGA Compiler</div>
+
+</div>
+
+<script src="app.js"></script>
 </body>
 </html>
